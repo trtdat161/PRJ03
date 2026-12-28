@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123a35">
+  <title>Thư viện | PRJ03</title>
+  <link rel="stylesheet" href="styles.css?v=20261226-member-select">
+</head>
+<body>
+  <div class="login-shell" id="loginSection">
+    <section class="login-card">
+      <a class="brand" href="/" aria-label="PRJ03 Library">
+        <span class="brand-mark">L</span>
+        <span>PRJ03 <strong>Library</strong></span>
+      </a>
+      <p class="eyebrow">HỆ THỐNG QUẢN LÝ THƯ VIỆN</p>
+      <h1>Chào mừng trở lại</h1>
+      <p class="muted">Đăng nhập để tra cứu và quản lý hoạt động thư viện.</p>
+      <form id="loginForm">
+        <label for="username">Tên đăng nhập</label>
+        <input id="username" name="username" autocomplete="username" required maxlength="100">
+        <label for="password">Mật khẩu</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200">
+        <button class="button primary full-width" type="submit">Đăng nhập</button>
+      </form>
+      <div class="demo-note">
+        <strong>Tài khoản demo</strong>
+        <span>Librarian: librarian / Librarian123!</span>
+        <span>Member: member / Member123!</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="app-shell" id="appSection" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" data-view-link="catalog">
+        <span class="brand-mark">L</span>
+        <span>PRJ03 <strong>Library</strong></span>
+      </a>
+      <p class="nav-label">MENU</p>
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <button class="nav-link active" type="button" data-view-link="catalog">
+          <span class="nav-icon">▤</span> Danh mục sách
+        </button>
+        <button class="nav-link librarian-only" type="button" data-view-link="categories" hidden>
+          <span class="nav-icon">▧</span> Quản lý thể loại
+        </button>
+        <button class="nav-link librarian-only" type="button" data-view-link="loans" hidden>
+          <span class="nav-icon">⇄</span> Mượn / trả
+        </button>
+        <button class="nav-link librarian-only" type="button" data-view-link="stats" hidden>
+          <span class="nav-icon">▥</span> Thống kê
+        </button>
+        <button class="nav-link member-only" type="button" data-view-link="history" hidden>
+          <span class="nav-icon">◷</span> Lịch sử của tôi
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        <span>API thư viện</span>
+        <span class="online-label">Kết nối</span>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button class="mobile-menu button icon-button" id="menuButton" type="button" aria-label="Mở điều hướng">☰</button>
+        <div class="breadcrumb">PRJ03 <span>/</span> <strong id="pageTitle">Danh mục sách</strong></div>
+        <div class="account-menu">
+          <div class="avatar" id="userAvatar">U</div>
+          <div class="account-copy">
+            <strong id="identity">Người dùng</strong>
+            <span id="roleLabel">Role</span>
+          </div>
+          <button class="button secondary small" id="logoutButton" type="button">Đăng xuất</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="view" id="catalogView">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">KHÁM PHÁ</p>
+              <h1>Danh mục sách</h1>
+              <p class="muted">Tìm sách theo tên, tác giả, thể loại và tình trạng bản sao.</p>
+            </div>
+            <button class="button primary librarian-only" id="newBookButton" type="button" hidden>＋ Thêm sách</button>
+          </div>
+
+          <div class="panel search-panel">
+            <form id="searchForm" class="search-grid">
+              <div class="field search-keyword">
+                <label for="keyword">Từ khóa</label>
+                <input id="keyword" name="keyword" placeholder="Tên sách hoặc tác giả">
+              </div>
+              <div class="field">
+                <label for="categoryFilter">Thể loại</label>
+                <select id="categoryFilter" name="categoryId">
+                  <option value="">Tất cả thể loại</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="availability">Tình trạng</label>
+                <select id="availability" name="availability">
+                  <option value="">Tất cả</option>
+                  <option value="available">Còn sách</option>
+                  <option value="unavailable">Hết sách</option>
+                </select>
+              </div>
+              <div class="search-actions">
+                <button class="button primary search-button" type="submit">Tìm kiếm</button>
+                <button class="button secondary refresh-search" id="refreshCatalog" type="button"
+                        aria-label="Xóa tìm kiếm và bộ lọc, tải lại danh sách" title="Xóa tìm kiếm và bộ lọc, tải lại danh sách">
+                  ↻ Làm mới
+                </button>
+              </div>
+            </form>
+            <span class="field-help" id="categoryFilterStatus" aria-live="polite"></span>
+          </div>
+
+          <section class="panel form-panel librarian-only" id="bookFormPanel" hidden>
+            <div class="panel-heading">
+              <div>
+                <h2 id="bookFormTitle">Thêm đầu sách</h2>
+                <p class="muted">Số bản khả dụng ban đầu sẽ bằng tổng số bản.</p>
+              </div>
+              <button class="button icon-button" id="cancelBookEdit" type="button" aria-label="Đóng form">×</button>
+            </div>
+            <form id="bookForm" class="form-grid">
+              <input type="hidden" id="bookId">
+              <div class="field">
+                <label for="bookTitle">Tên sách</label>
+                <input id="bookTitle" required maxlength="300">
+              </div>
+              <div class="field">
+                <label for="bookAuthor">Tác giả</label>
+                <input id="bookAuthor" required maxlength="200">
+              </div>
+              <div class="field">
+                <label for="bookTotalCopies">Tổng số bản</label>
+                <input id="bookTotalCopies" type="number" min="1" step="1" required>
+              </div>
+              <div class="field">
+                <label for="bookCategoryId">Thể loại</label>
+                <select id="bookCategoryId" required>
+                  <option value="">Chọn thể loại</option>
+                </select>
+                <span class="field-help" id="bookCategoryStatus" aria-live="polite"></span>
+              </div>
+              <div class="form-actions">
+                <button class="button primary" type="submit" id="saveBookButton">Lưu sách</button>
+                <button class="button secondary" type="button" id="cancelBookForm">Hủy</button>
+              </div>
+            </form>
+          </section>
+
+          <div class="results-heading">
+            <h2>Kết quả tìm kiếm</h2>
+            <span class="muted" id="bookCount"></span>
+          </div>
+          <div class="panel table-panel">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Sách</th>
+                    <th>Thể loại</th>
+                    <th>Tình trạng</th>
+                    <th class="librarian-only" hidden>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="booksTable"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="booksEmpty" hidden>
+              <span class="empty-icon">▤</span>
+              <strong>Chưa tìm thấy sách</strong>
+              <span>Thử thay đổi từ khóa hoặc bộ lọc.</span>
+            </div>
+            <div class="pagination">
+              <span id="paginationInfo">Trang 1</span>
+              <div>
+                <button class="button secondary small" id="previousPage" type="button">Trước</button>
+                <button class="button secondary small" id="nextPage" type="button">Tiếp</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="categoriesView" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">QUẢN TRỊ</p>
+              <h1>Quản lý thể loại</h1>
+              <p class="muted">Tạo, đổi tên hoặc xóa thể loại chưa được sách sử dụng.</p>
+            </div>
+          </div>
+          <section class="panel form-panel">
+            <div class="panel-heading">
+              <div>
+                <h2 id="categoryFormTitle">Thêm thể loại</h2>
+                <p class="muted">Tên thể loại tối đa 200 ký tự.</p>
+              </div>
+            </div>
+            <form id="categoryForm" class="inline-form">
+              <input type="hidden" id="categoryId">
+              <div class="field">
+                <label for="categoryName">Tên thể loại</label>
+                <input id="categoryName" required maxlength="200">
+              </div>
+              <button class="button primary" type="submit" id="saveCategoryButton">Thêm thể loại</button>
+              <button class="button secondary" type="button" id="cancelCategoryEdit" hidden>Hủy sửa</button>
+            </form>
+          </section>
+          <div class="results-heading"><h2>Thể loại</h2><span class="muted" id="categoryCount"></span></div>
+          <div class="panel table-panel">
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Mã</th><th>Tên thể loại</th><th>Thao tác</th></tr></thead>
+                <tbody id="categoriesTable"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="categoriesEmpty" hidden><strong>Chưa có thể loại</strong></div>
+          </div>
+        </section>
+
+        <section class="view" id="loansView" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">NGHIỆP VỤ</p>
+              <h1>Mượn và trả sách</h1>
+              <p class="muted">Librarian ghi nhận lượt mượn tại quầy và xác nhận khi nhận sách trả.</p>
+            </div>
+            <button class="button secondary" id="refreshLoans" type="button">↻ Làm mới</button>
+          </div>
+          <section class="panel form-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Ghi nhận mượn</h2>
+                <p class="muted">Mỗi lượt ứng với một bản sách; hạn trả sau 14 ngày.</p>
+              </div>
+            </div>
+            <form id="borrowForm" class="borrow-form">
+              <div class="field">
+                <label for="borrowMemberId">Thành viên</label>
+                <select id="borrowMemberId" required disabled>
+                  <option value="">Đang tải thành viên...</option>
+                </select>
+                <span class="field-help" id="borrowMemberStatus" aria-live="polite"></span>
+              </div>
+              <div class="field">
+                <label for="borrowBookId">Sách</label>
+                <select id="borrowBookId" required>
+                  <option value="">Chọn sách còn bản</option>
+                </select>
+                <span class="field-help" id="borrowBookStatus" aria-live="polite"></span>
+              </div>
+              <button class="button primary align-end" type="submit">Ghi mượn</button>
+            </form>
+          </section>
+          <div class="results-heading"><h2>Lượt mượn</h2><span class="muted" id="loanCount"></span></div>
+          <div class="panel table-panel">
+            <div class="table-scroll">
+              <table class="wide-table">
+                <thead>
+                  <tr><th>Mã lượt</th><th>Sách</th><th>Thành viên</th><th>Ngày mượn</th><th>Hạn trả</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                </thead>
+                <tbody id="loansTable"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="loansEmpty" hidden><strong>Chưa có lượt mượn nào</strong></div>
+          </div>
+        </section>
+
+        <section class="view" id="statsView" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">BÁO CÁO</p>
+              <h1>Thống kê mượn sách</h1>
+              <p class="muted">Đếm lượt chưa trả theo đầu sách, bao gồm cả các lượt quá hạn.</p>
+            </div>
+            <button class="button secondary" id="refreshStats" type="button">↻ Làm mới</button>
+          </div>
+          <div class="stats-grid" id="statsCards"></div>
+          <div class="panel table-panel">
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Sách</th><th>Số lượt đang mượn</th></tr></thead>
+                <tbody id="statsTable"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="statsEmpty" hidden><strong>Hiện chưa có sách đang được mượn</strong></div>
+          </div>
+        </section>
+
+        <section class="view" id="historyView" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">TÀI KHOẢN CỦA BẠN</p>
+              <h1>Lịch sử mượn</h1>
+              <p class="muted">Chỉ hiển thị lịch sử và hạn trả gắn với tài khoản đang đăng nhập.</p>
+            </div>
+            <button class="button secondary" id="refreshHistory" type="button">↻ Làm mới</button>
+          </div>
+          <div class="panel table-panel">
+            <div class="table-scroll">
+              <table class="wide-table">
+                <thead><tr><th>Mã lượt</th><th>Sách</th><th>Ngày mượn</th><th>Hạn trả</th><th>Ngày trả</th><th>Trạng thái</th></tr></thead>
+                <tbody id="historyTable"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="historyEmpty" hidden><strong>Bạn chưa có lượt mượn nào</strong></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+  <script src="app.js?v=20261226-member-select"></script>
+</body>
+</html>

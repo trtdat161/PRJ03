@@ -1,0 +1,6 @@
+@PRJ03.Api_HostAddress = http://localhost:5299
+
+GET {{PRJ03.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
