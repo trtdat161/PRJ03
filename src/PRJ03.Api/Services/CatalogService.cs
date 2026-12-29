@@ -23,7 +23,7 @@ public class CatalogService : ICatalogService
         if (await _db.Categories.AnyAsync(
             item => item.Name == normalizedName))
         {
-            throw new ConflictException("Category name already exists.");
+            throw new ConflictException("Tên danh mục đã tồn tại.");
         }
 
         var category = new Category { Name = normalizedName };
@@ -45,14 +45,14 @@ public class CatalogService : ICatalogService
     int id, CategoryRequest request)
     {
         var category = await _db.Categories.FindAsync(id)
-            ?? throw new NotFoundException("Category not found.");
+            ?? throw new NotFoundException("Không tìm thấy danh mục.");
 
         var normalizedName = request.Name.Trim();
 
         if (await _db.Categories.AnyAsync(item =>
             item.Id != id && item.Name == normalizedName))
         {
-            throw new ConflictException("Category name already exists.");
+            throw new ConflictException("Tên danh mục đã tồn tại.");
         }
 
         category.Name = normalizedName;
@@ -64,10 +64,11 @@ public class CatalogService : ICatalogService
         var category = await _db.Categories
             .Include(item => item.Books)
             .FirstOrDefaultAsync(item => item.Id == id)
-            ?? throw new NotFoundException("Category not found.");
+            ?? throw new NotFoundException("Không tìm thấy danh mục.");
         if (category.Books.Count > 0)
         {
-            throw new ConflictException("Category cannot be deleted because books reference it.");
+            throw new ConflictException(
+                "Không thể xóa danh mục vì đang được sách tham chiếu.");
         }
         _db.Categories.Remove(category);
         await _db.SaveChangesAsync();
@@ -76,7 +77,7 @@ public class CatalogService : ICatalogService
     public async Task<BookResponse> CreateBookAsync(BookRequest request)
     {
         var category = await _db.Categories.FindAsync(request.CategoryId)
-            ?? throw new NotFoundException("Category not found.");
+            ?? throw new NotFoundException("Không tìm thấy danh mục.");
 
         var book = new Book
         {
@@ -95,7 +96,7 @@ public class CatalogService : ICatalogService
     {
         var book = await _db.Books.Include(item => item.Category)
             .FirstOrDefaultAsync(item => item.Id == id)
-            ?? throw new NotFoundException("Book not found.");
+            ?? throw new NotFoundException("Không tìm thấy sách.");
         return new BookResponse(book.Id, book.Title, book.Author,
             book.TotalCopies, book.AvailableCopies,
             book.CategoryId, book.Category.Name);
@@ -107,7 +108,8 @@ public class CatalogService : ICatalogService
     {
         if (page < 1 || pageSize < 1 || pageSize > 100)
         {
-            throw new BusinessRuleException("Page and pageSize must be valid.");
+            throw new BusinessRuleException(
+                "Số trang phải từ 1 trở lên và kích thước trang phải từ 1 đến 100.");
         }
 
         var query = _db.Books.Include(item => item.Category).AsNoTracking();
@@ -129,7 +131,7 @@ public class CatalogService : ICatalogService
                 "available" => query.Where(item => item.AvailableCopies > 0),
                 "unavailable" => query.Where(item => item.AvailableCopies == 0),
                 _ => throw new BusinessRuleException(
-                    "Availability must be available or unavailable.")
+                    "Tình trạng phải là available hoặc unavailable.")
             };
         }
 
@@ -147,13 +149,13 @@ public class CatalogService : ICatalogService
     public async Task UpdateBookAsync(int id, BookRequest request)
     {
         var book = await _db.Books.FindAsync(id)
-            ?? throw new NotFoundException("Book not found.");
+            ?? throw new NotFoundException("Không tìm thấy sách.");
         var category = await _db.Categories.FindAsync(request.CategoryId)
-            ?? throw new NotFoundException("Category not found.");
+            ?? throw new NotFoundException("Không tìm thấy danh mục.");
         if (request.TotalCopies < book.AvailableCopies)
         {
             throw new BusinessRuleException(
-                "Total copies cannot be lower than available copies.");
+                "Tổng số bản không thể ít hơn số bản hiện còn khả dụng.");
         }
 
         var borrowedCopies = book.TotalCopies - book.AvailableCopies;
@@ -170,10 +172,11 @@ public class CatalogService : ICatalogService
         var book = await _db.Books
             .Include(item => item.Loans)
             .FirstOrDefaultAsync(item => item.Id == id)
-            ?? throw new NotFoundException("Book not found.");
+            ?? throw new NotFoundException("Không tìm thấy sách.");
         if (book.Loans.Count > 0)
         {
-            throw new ConflictException("Book cannot be deleted because loans reference it.");
+            throw new ConflictException(
+                "Không thể xóa sách vì đã có lượt mượn tham chiếu đến sách.");
         }
         _db.Books.Remove(book);
         await _db.SaveChangesAsync();

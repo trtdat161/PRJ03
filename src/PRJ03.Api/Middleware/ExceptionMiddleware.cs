@@ -42,7 +42,7 @@ public class ExceptionMiddleware
             _logger.LogError(exception, "Unhandled API error at {Method} {Path}",
                 context.Request.Method, context.Request.Path);
             await WriteError(context, HttpStatusCode.InternalServerError,
-                "An unexpected error occurred.");
+                "Đã xảy ra lỗi ngoài dự kiến.");
         }
     }
 

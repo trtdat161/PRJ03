@@ -32,15 +32,16 @@ public class LoanService : ILoanService
         {
             var member = await _db.Users
                 .FirstOrDefaultAsync(item => item.Id == request.MemberId)
-                ?? throw new NotFoundException("Member not found.");
+                ?? throw new NotFoundException("Không tìm thấy thành viên.");
             if (member.Role != UserRole.Member)
             {
-                throw new BusinessRuleException("Selected user is not a member.");
+                throw new BusinessRuleException(
+                    "Tài khoản được chọn không phải là thành viên.");
             }
 
             var book = await _db.Books
                 .FirstOrDefaultAsync(item => item.Id == request.BookId)
-                ?? throw new NotFoundException("Book not found.");
+                ?? throw new NotFoundException("Không tìm thấy sách.");
 
             var activeCount = await _db.Loans.CountAsync(item =>
                 item.MemberId == member.Id &&
@@ -51,7 +52,7 @@ public class LoanService : ILoanService
                     "Borrow rejected: MemberId={MemberId} active loans={ActiveCount}",
                     member.Id, activeCount);
                 throw new BusinessRuleException(
-                    "Member already has the maximum of 3 active loans.");
+                    "Thành viên đã đạt tối đa 3 lượt mượn chưa trả.");
             }
             if (book.AvailableCopies <= 0)
             {
@@ -59,7 +60,7 @@ public class LoanService : ILoanService
                     "Borrow rejected: BookId={BookId} no copies available",
                     book.Id);
                 throw new BusinessRuleException(
-                    "No copies of this book are available.");
+                    "Sách hiện không còn bản khả dụng.");
             }
 
             var now = _timeProvider.GetUtcNow().UtcDateTime;
@@ -101,7 +102,7 @@ public class LoanService : ILoanService
                 .Include(item => item.Book)
                 .Include(item => item.Member)
                 .FirstOrDefaultAsync(item => item.Id == loanId)
-                ?? throw new NotFoundException("Loan not found.");
+                ?? throw new NotFoundException("Không tìm thấy lượt mượn.");
 
             if (loan.Status != LoanStatus.Borrowed)
             {
@@ -109,7 +110,7 @@ public class LoanService : ILoanService
                     "Repeated return rejected: LoanId={LoanId} Status={Status}",
                     loan.Id, loan.Status);
                 throw new BusinessRuleException(
-                    "Only a borrowed loan can be returned.");
+                    "Chỉ có thể trả lượt mượn đang ở trạng thái Borrowed.");
             }
 
             loan.Status = LoanStatus.Returned;
@@ -118,7 +119,7 @@ public class LoanService : ILoanService
             if (loan.Book.AvailableCopies > loan.Book.TotalCopies)
             {
                 throw new BusinessRuleException(
-                    "Available copies would exceed total copies.");
+                    "Số bản khả dụng không thể vượt quá tổng số bản.");
             }
 
             await _db.SaveChangesAsync();

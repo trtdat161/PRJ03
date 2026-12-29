@@ -47,6 +47,9 @@ public class LibraryApiIntegrationTests
             new LoginRequest("test-member", "incorrect-password"));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ApiError>();
+        Assert.NotNull(error);
+        Assert.Equal("Tên đăng nhập hoặc mật khẩu không chính xác.", error.Message);
     }
 
     [Fact]
@@ -75,6 +78,34 @@ public class LibraryApiIntegrationTests
             "/api/categories",
             new CategoryRequest(" "));
         Assert.Equal(HttpStatusCode.BadRequest, invalidResponse.StatusCode);
+        var invalidError = await invalidResponse.Content.ReadFromJsonAsync<ApiError>();
+        Assert.NotNull(invalidError);
+        Assert.Equal("Dữ liệu đầu vào không hợp lệ.", invalidError.Message);
+        Assert.Contains(
+            "Tên danh mục không được để trống.",
+            invalidError.Errors!["Name"]);
+
+        var malformedResponse = await client.PostAsync(
+            "/api/books",
+            new StringContent(
+                """{"title":"Test","author":"Test","totalCopies":"sai","categoryId":1}""",
+                Encoding.UTF8,
+                "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, malformedResponse.StatusCode);
+        var malformedError = await malformedResponse.Content.ReadFromJsonAsync<ApiError>();
+        Assert.NotNull(malformedError);
+        Assert.Contains(
+            "Dữ liệu JSON không đúng định dạng hoặc kiểu dữ liệu.",
+            malformedError.Errors!.Values.SelectMany(messages => messages));
+
+        var invalidPageResponse = await client.GetAsync("/api/books?page=sai");
+        Assert.Equal(HttpStatusCode.BadRequest, invalidPageResponse.StatusCode);
+        var invalidPageError =
+            await invalidPageResponse.Content.ReadFromJsonAsync<ApiError>();
+        Assert.NotNull(invalidPageError);
+        Assert.Contains(
+            "không hợp lệ",
+            string.Join(" ", invalidPageError.Errors!.Values.SelectMany(messages => messages)));
 
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<LibraryDbContext>();
@@ -191,7 +222,7 @@ public class LibraryApiIntegrationTests
 
         Assert.Equal(HttpStatusCode.BadRequest, rejectedResponse.StatusCode);
         Assert.NotNull(error);
-        Assert.Contains("maximum of 3 active loans", error.Message);
+        Assert.Contains("tối đa 3 lượt mượn chưa trả", error.Message);
     }
 
     private static async Task SeedUserAsync(
@@ -303,7 +334,10 @@ public class LibraryApiIntegrationTests
             new AuthenticationHeaderValue("Bearer", login.Token);
     }
 
-    private sealed record ApiError(bool Success, string Message);
+    private sealed record ApiError(
+        bool Success,
+        string Message,
+        Dictionary<string, string[]>? Errors = null);
 }
 
 internal sealed class LibraryApiFactory : WebApplicationFactory<global::Program>

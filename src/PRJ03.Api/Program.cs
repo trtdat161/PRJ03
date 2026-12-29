@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.OpenApi.Models;
@@ -9,7 +10,66 @@ using PRJ03.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddMvcOptions(options =>
+    {
+        var messages = options.ModelBindingMessageProvider;
+        messages.SetMissingBindRequiredValueAccessor(field =>
+            $"Trường '{field}' là bắt buộc.");
+        messages.SetMissingKeyOrValueAccessor(() =>
+            "Cặp dữ liệu phải có cả khóa và giá trị.");
+        messages.SetMissingRequestBodyRequiredValueAccessor(() =>
+            "Nội dung yêu cầu không được để trống.");
+        messages.SetValueMustNotBeNullAccessor(field =>
+            $"Trường '{field}' không được để trống.");
+        messages.SetAttemptedValueIsInvalidAccessor((value, field) =>
+            $"Giá trị '{value}' không hợp lệ cho trường '{field}'.");
+        messages.SetNonPropertyAttemptedValueIsInvalidAccessor(value =>
+            $"Giá trị '{value}' không hợp lệ.");
+        messages.SetUnknownValueIsInvalidAccessor(field =>
+            $"Giá trị của trường '{field}' không hợp lệ.");
+        messages.SetNonPropertyUnknownValueIsInvalidAccessor(() =>
+            "Giá trị gửi lên không hợp lệ.");
+        messages.SetValueIsInvalidAccessor(value =>
+            $"Giá trị '{value}' không hợp lệ.");
+        messages.SetValueMustBeANumberAccessor(field =>
+            $"Trường '{field}' phải là số.");
+        messages.SetNonPropertyValueMustBeANumberAccessor(() =>
+            "Giá trị phải là số.");
+    })
+    .ConfigureApiBehaviorOptions(options =>
+    {
+
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(entry => entry.Value?.Errors.Count > 0)
+                .ToDictionary(
+                    entry => entry.Key,
+                    entry => entry.Value!.Errors.Select(error =>
+                    {
+                        var errorMessage = error.ErrorMessage;
+                        if (error.Exception is not null ||
+                            string.IsNullOrWhiteSpace(errorMessage) ||
+                            errorMessage.StartsWith("The ", StringComparison.Ordinal) ||
+                            errorMessage.StartsWith("A ", StringComparison.Ordinal) ||
+                            errorMessage.StartsWith("An ", StringComparison.Ordinal))
+                        {
+                            return "Dữ liệu JSON không đúng định dạng hoặc kiểu dữ liệu.";
+                        }
+
+                        return errorMessage;
+                    })
+                        .ToArray());
+
+            return new BadRequestObjectResult(new
+            {
+                success = false,
+                message = "Dữ liệu đầu vào không hợp lệ.",
+                errors
+            });
+        };
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {

@@ -3,8 +3,10 @@ using System.ComponentModel.DataAnnotations;
 namespace PRJ03.Api.DTOs;
 
 public record CreateLoanRequest(
-    [Range(1, int.MaxValue)] int MemberId,
-    [Range(1, int.MaxValue)] int BookId);
+    [Range(1, int.MaxValue, ErrorMessage = "ID thành viên phải lớn hơn hoặc bằng 1.")]
+    int MemberId,
+    [Range(1, int.MaxValue, ErrorMessage = "ID sách phải lớn hơn hoặc bằng 1.")]
+    int BookId);
 
 public record LoanResponse(
     int Id,

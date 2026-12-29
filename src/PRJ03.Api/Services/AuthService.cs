@@ -28,7 +28,7 @@ public class AuthService : IAuthService
 
         if (user is null)
         {
-            throw new UnauthorizedException("Username or password is incorrect.");
+            throw new UnauthorizedException("Tên đăng nhập hoặc mật khẩu không chính xác.");
         }
 
         var hasher = new PasswordHasher<Models.User>();
@@ -37,7 +37,7 @@ public class AuthService : IAuthService
 
         if (result == PasswordVerificationResult.Failed)
         {
-            throw new UnauthorizedException("Username or password is incorrect.");
+            throw new UnauthorizedException("Tên đăng nhập hoặc mật khẩu không chính xác.");
         }
 
         var jwt = _configuration.GetSection("Jwt");
