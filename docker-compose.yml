@@ -1,6 +1,7 @@
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: prj03-sqlserver
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "${SA_PASSWORD}"
@@ -11,16 +12,20 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+    networks:
+      - prj03-network
 
   api:
     build:
       context: .
       dockerfile: Dockerfile
+    container_name: prj03-api
     depends_on:
       sqlserver:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Default: "Server=sqlserver,1433;Database=PRJ03Library;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
       Jwt__Key: "${JWT_KEY}"
       Jwt__Issuer: "PRJ03.Api"
@@ -28,3 +33,21 @@ services:
       Jwt__ExpireMinutes: "60"
     ports:
       - "8080:8080"
+    networks:
+      - prj03-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: prj03-frontend
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+    networks:
+      - prj03-network
+
+networks:
+  prj03-network:
+    driver: bridge

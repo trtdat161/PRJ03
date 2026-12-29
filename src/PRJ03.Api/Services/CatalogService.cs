@@ -15,16 +15,21 @@ public class CatalogService : ICatalogService
         _db = db;
     }
 
-    public async Task<CategoryResponse> CreateCategoryAsync(CategoryRequest request)
+    public async Task<CategoryResponse> CreateCategoryAsync(
+    CategoryRequest request)
     {
-        if (await _db.Categories.AnyAsync(item => item.Name == request.Name))
+        var normalizedName = request.Name.Trim();
+
+        if (await _db.Categories.AnyAsync(
+            item => item.Name == normalizedName))
         {
             throw new ConflictException("Category name already exists.");
         }
 
-        var category = new Category { Name = request.Name.Trim() };
+        var category = new Category { Name = normalizedName };
         _db.Categories.Add(category);
         await _db.SaveChangesAsync();
+
         return new CategoryResponse(category.Id, category.Name);
     }
 
@@ -36,16 +41,21 @@ public class CatalogService : ICatalogService
             .ToListAsync();
     }
 
-    public async Task UpdateCategoryAsync(int id, CategoryRequest request)
+    public async Task UpdateCategoryAsync(
+    int id, CategoryRequest request)
     {
         var category = await _db.Categories.FindAsync(id)
             ?? throw new NotFoundException("Category not found.");
+
+        var normalizedName = request.Name.Trim();
+
         if (await _db.Categories.AnyAsync(item =>
-                item.Id != id && item.Name == request.Name))
+            item.Id != id && item.Name == normalizedName))
         {
             throw new ConflictException("Category name already exists.");
         }
-        category.Name = request.Name.Trim();
+
+        category.Name = normalizedName;
         await _db.SaveChangesAsync();
     }
 

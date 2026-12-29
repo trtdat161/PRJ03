@@ -83,3 +83,7 @@ await DbInitializer.InitializeAsync(
     app.Services.GetRequiredService<ILoggerFactory>());
 
 app.Run();
+
+public partial class Program
+{
+}
